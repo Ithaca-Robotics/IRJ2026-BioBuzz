@@ -162,6 +162,25 @@ public abstract class BasicAuto extends OpMode {
         currentAction.start();
     }
 
+    // Ends the current action, then starts the next one (if it exists)
+    private void nextTask(){
+        currentAction.end();
+
+        if (dualIndex < actions.size()){
+            currentAction = actions.get(dualIndex);
+            currentTarget = movement.get(dualIndex);
+            dualIndex++;
+
+            currentAction.init();
+            currentAction.start();
+
+            Scheduler.reset();
+            if (currentTarget != null){
+                schedule(follow(follower, generatePath()));
+            }
+        }
+    }
+
     @Override
     public void loop() {
         currentAction.update();
@@ -174,37 +193,8 @@ public abstract class BasicAuto extends OpMode {
         telemetry.addData("Action finished: ", currentAction.isFinished());
         telemetry.update();
 
-        if (follower.completion() > 0.975f && currentAction.isFinished()){
-            currentAction.end();
-
-            if (dualIndex < actions.size()){
-                currentAction = actions.get(dualIndex);
-                currentTarget = movement.get(dualIndex);
-                dualIndex++;
-
-                currentAction.init();
-                currentAction.start();
-
-                if (currentTarget != null){
-                    schedule(follow(follower, generatePath()));
-                }
-            }
-        }else if (currentAction.time() > timeouts.get(dualIndex - 1)){
-            currentAction.end();
-
-            if (dualIndex < actions.size()){
-                currentAction = actions.get(dualIndex);
-                currentTarget = movement.get(dualIndex);
-                dualIndex++;
-
-                currentAction.init();
-                currentAction.start();
-
-                Scheduler.reset();
-                if (currentTarget != null){
-                    schedule(follow(follower, generatePath()));
-                }
-            }
+        if ((follower.completion() > 0.975f && currentAction.isFinished()) || currentAction.time() > timeouts.get(dualIndex - 1)){
+            nextTask();
         }
 
         opLoop();
